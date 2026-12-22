@@ -5,6 +5,12 @@
 
 ![BoxControl — Literal ATX Motherboard (Emerald & Gold)](assets/BoxControl_Motherboard_Emerald.png)
 
+### Watch the Demo (CornerVault Drop #2)
+
+[![Watch BoxControl — Your Designated Driver on YouTube Shorts](https://img.youtube.com/vi/qYDj5HTOMDc/hqdefault.jpg)](https://youtube.com/shorts/qYDj5HTOMDc)
+
+👉 **[Watch on YouTube Shorts](https://youtube.com/shorts/qYDj5HTOMDc)**
+
 ---
 
 ## Quick Start (Zero Dependencies — Pure Python Standard Library)
