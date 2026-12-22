@@ -1,0 +1,38 @@
+{
+  "view": "tabs",
+  "theme": "emerald",
+  "title": "BoxControl",
+  "tagline": "Your Designated Driver",
+  "modules": [
+    {
+      "id": "telemetry",
+      "title": "SOCKET LGA-01 · Box Telemetry",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "servers",
+      "title": "IC / PCIe SLOTS · Port & Server Radar",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "projects",
+      "title": "M.2 NVMe BAYS · Project Map",
+      "enabled": true,
+      "span": "full"
+    },
+    {
+      "id": "fleet",
+      "title": "REAR I/O BANK · Beacon & Site Monitor",
+      "enabled": true,
+      "span": "half"
+    },
+    {
+      "id": "boxlink",
+      "title": "M.2 KEY-E · BoxLink Wireless Header",
+      "enabled": true,
+      "span": "half"
+    }
+  ]
+}

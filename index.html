@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="emerald">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoxControl — ATX Motherboard Cockpit</title>
+<style>
+  :root, [data-theme="emerald"] {
+    --desk: #040c09;
+    --pcb: #0a3322;
+    --pcb-deep: #062116;
+    --pcb-edge: #1d6b4a;
+    --trace: #1b6b49;
+    --trace-hi: #34d399;
+    --gold: #e5b94c;
+    --gold-dk: #8f6b1e;
+    --silk: #eefcf4;
+    --silk-dim: #8dc4ab;
+    --metal-1: #9aa5b1;
+    --metal-2: #d8e0e8;
+    --metal-3: #5b6570;
+    --ic-body: #111618;
+    --ic-top: #1a2125;
+    --slot-plastic: #0b0f11;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --cyan: #38bdf8;
+    --panel-bg: #08120e;
+    --panel-border: #1e523c;
+  }
+
+  [data-theme="stealth"] {
+    --desk: #050608;
+    --pcb: #12151c;
+    --pcb-deep: #0b0d12;
+    --pcb-edge: #323c4e;
+    --trace: #252e3f;
+    --trace-hi: #f97316;
+    --gold: #f59e0b;
+    --gold-dk: #92400e;
+    --silk: #f1f5f9;
+    --silk-dim: #8b9bb4;
+    --metal-1: #7b8794;
+    --metal-2: #cbd2d9;
+    --metal-3: #3e4c59;
+    --ic-body: #090b0f;
+    --ic-top: #141922;
+    --slot-plastic: #05070a;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --cyan: #38bdf8;
+    --panel-bg: #0b0e14;
+    --panel-border: #2a3446;
+  }
+
+  [data-theme="cobalt"] {
+    --desk: #030914;
+    --pcb: #0a2552;
+    --pcb-deep: #061838;
+    --pcb-edge: #2c62b5;
+    --trace: #1b4a91;
+    --trace-hi: #38bdf8;
+    --gold: #dbeafe;
+    --gold-dk: #64748b;
+    --silk: #f0f9ff;
+    --silk-dim: #93c5fd;
+    --metal-1: #94a3b8;
+    --metal-2: #e2e8f0;
+    --metal-3: #475569;
+    --ic-body: #091326;
+    --ic-top: #112240;
+    --slot-plastic: #050c1a;
+    --green: #4ade80;
+    --red: #fb7185;
+    --amber: #fbbf24;
+    --cyan: #38bdf8;
+    --panel-bg: #071329;
+    --panel-border: #1e4b8f;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--desk); color: var(--silk);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* TOP BAR */
+  .bench-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 8px 14px; background: var(--panel-bg); border-bottom: 1px solid var(--panel-border);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .bench-brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bench-brand h1 { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: 0.5px; }
+  .bench-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; background: rgba(34,197,94,0.14); color: var(--green);
+    border: 1px solid rgba(34,197,94,0.4);
+  }
+  .bench-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .finish-dots { display: inline-flex; gap: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,0.35); border: 1px solid var(--panel-border); }
+  .f-dot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+  .f-dot.active { border-color: var(--gold); transform: scale(1.15); }
+  .f-dot.d-emerald { background: #0f6b48; }
+  .f-dot.d-stealth { background: #1e2430; }
+  .f-dot.d-cobalt { background: #164994; }
+
+  button {
+    cursor: pointer; border: 1px solid var(--panel-border); background: var(--ic-top); color: var(--silk);
+    padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 5px; transition: 0.14s;
+  }
+  button:hover { border-color: var(--gold); color: var(--gold); }
+  button.primary { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.5); color: var(--green); }
+  button.warn { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.5); color: var(--amber); }
+  button.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.5); color: var(--red); }
+  button.accent { background: rgba(56,189,248,0.14); border-color: var(--cyan); color: var(--cyan); }
+  button.sm { padding: 3px 8px; font-size: 10.5px; }
+
+  input, select {
+    background: #04080a; border: 1px solid var(--panel-border); color: var(--silk);
+    border-radius: 6px; padding: 6px 8px; font-size: 11.5px; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--gold); }
+
+  /* MAIN WORKBENCH: LITERAL MOTHERBOARD (LEFT) + HARDWARE INSPECTOR (RIGHT) */
+  .workbench {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(350px, 440px);
+    gap: 16px; max-width: 1580px; margin: 14px auto 34px; padding: 0 16px; align-items: start;
+  }
+  @media (max-width: 1180px) { .workbench { grid-template-columns: 1fr; } }
+
+  /* ==================== LITERAL ATX MOTHERBOARD ==================== */
+  .motherboard {
+    position: relative;
+    background: radial-gradient(circle at 42% 32%, var(--pcb) 0%, var(--pcb-deep) 100%);
+    border: 3px solid var(--pcb-edge);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 22px 60px rgba(0,0,0,0.75), inset 0 0 0 2px rgba(255,255,255,0.05);
+    overflow: hidden;
+    min-height: 760px;
+  }
+
+  /* SVG COPPER BUS TRACES + SOLDER VIAS UNDERLAY */
+  .pcb-traces-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+  }
+  .trace-line { fill: none; stroke: var(--trace); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.72; }
+  .trace-bus { fill: none; stroke: var(--gold); stroke-width: 1.3; stroke-dasharray: 5 8; opacity: 0.38; animation: busFlow 7s linear infinite; }
+  @keyframes busFlow { to { stroke-dashoffset: -78; } }
+  .solder-via { fill: var(--pcb-deep); stroke: var(--gold); stroke-width: 2; }
+  .solder-pad { fill: var(--gold); opacity: 0.85; }
+
+  /* 9 REAL ATX BRASS STANDOFF MOUNTING HOLES */
+  .standoff {
+    position: absolute; width: 18px; height: 18px; border-radius: 50%; z-index: 3; pointer-events: none;
+    background: radial-gradient(circle, #030506 36%, var(--gold) 42%, var(--gold-dk) 74%, var(--gold) 100%);
+    box-shadow: 0 0 0 2px var(--pcb-deep), 0 0 0 3.5px rgba(229,185,76,0.35);
+  }
+  .st-1 { top: 8px; left: 8px; } .st-2 { top: 8px; left: 50%; transform: translateX(-50%); } .st-3 { top: 8px; right: 8px; }
+  .st-4 { top: 50%; left: 8px; } .st-5 { top: 50%; right: 8px; }
+  .st-6 { bottom: 8px; left: 8px; } .st-7 { bottom: 8px; left: 50%; transform: translateX(-50%); } .st-8 { bottom: 8px; right: 8px; }
+
+  /* ATX BOARD SPATIAL GRID */
+  .atx-grid {
+    position: relative; z-index: 2;
+    display: grid;
+    grid-template-columns: 165px 1fr 195px 132px;
+    grid-template-rows: auto auto auto;
+    gap: 14px;
+  }
+  @media (max-width: 820px) {
+    .atx-grid { grid-template-columns: 1fr; }
+  }
+
+  /* SILKSCREEN COMPONENT LABEL */
+  .silk-tag {
+    font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--silk);
+    opacity: 0.85; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .silk-tag .ref { color: var(--gold); font-weight: 800; }
+
+  /* LEDS */
+  .led { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .led.on { background: var(--green); box-shadow: 0 0 9px var(--green), 0 0 2px #fff; animation: ledPulse 2.2s infinite; }
+  .led.off { background: #334155; box-shadow: inset 0 1px 2px #000; }
+  .led.err { background: var(--red); box-shadow: 0 0 9px var(--red); }
+  .led.warn { background: var(--amber); box-shadow: 0 0 9px var(--amber); animation: ledBlink 0.9s infinite; }
+  @keyframes ledPulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
+  @keyframes ledBlink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* INTERACTIVE HARDWARE COMPONENT BASE */
+  .hw-part {
+    position: relative; border-radius: 8px; transition: 0.16s ease; cursor: pointer;
+  }
+  .hw-part.selected { box-shadow: 0 0 0 2px var(--gold), 0 0 22px rgba(229,185,76,0.28); }
+  .hw-part.unpopulated {
+    background: repeating-linear-gradient(45deg, rgba(0,0,0,0.22), rgba(0,0,0,0.22) 8px, transparent 8px, transparent 16px) !important;
+    border: 1.5px dashed var(--gold) !important; opacity: 0.55;
+  }
+
+  /* ===== 1. REAR I/O SHIELD (TOP-LEFT: BEACON MONITOR) ===== */
+  .io-shield {
+    grid-column: 1; grid-row: 1;
+    background: linear-gradient(180deg, var(--metal-2) 0%, var(--metal-1) 45%, var(--metal-3) 100%);
+    border: 2px solid #2b3440; border-radius: 7px; padding: 9px; color: #0f172a;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,0.5), 0 6px 16px rgba(0,0,0,0.5);
+  }
+  .io-shield .silk-tag { color: #0f172a; font-weight: 800; margin-bottom: 7px; }
+  .io-shield .silk-tag .ref { color: #1e293b; }
+  .rj45-bank { display: flex; flex-direction: column; gap: 6px; }
+  .rj45-port {
+    background: #111827; color: #e2e8f0; border: 1.5px solid #475569; border-radius: 4px;
+    padding: 6px 7px; display: flex; justify-content: space-between; align-items: center; font-size: 10px;
+  }
+  .rj45-jacks { display: flex; gap: 4px; align-items: center; }
+
+  /* ===== 2. CPU SOCKET LGA-9999 + VRM CAPACITORS (TOP-CENTER: TELEMETRY) ===== */
+  .cpu-zone {
+    grid-column: 2; grid-row: 1;
+    background: rgba(0,0,0,0.22); border: 1.5px solid var(--pcb-edge); border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .vrm-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 4px;
+  }
+  .vrm-chokes { display: flex; gap: 6px; }
+  .choke {
+    width: 24px; height: 18px; border-radius: 3px; background: linear-gradient(180deg, #334155, #1e293b);
+    border: 1px solid #64748b; display: grid; place-items: center; font-size: 7px; color: #cbd5e1; font-weight: 800;
+  }
+  .caps-row { display: flex; gap: 5px; }
+  .cap {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e2e8f0, #64748b 65%, #1e293b);
+    border: 1.5px solid var(--gold);
+  }
+  .cpu-socket-frame {
+    position: relative; background: #1e293b; border: 2px solid var(--metal-1); border-radius: 9px;
+    padding: 10px; box-shadow: inset 0 0 0 2px #0f172a, 0 8px 20px rgba(0,0,0,0.5);
+  }
+  /* Retention Lever Arm on right of socket */
+  .cpu-socket-frame::after {
+    content: ""; position: absolute; right: -8px; top: 14px; bottom: 14px; width: 4px;
+    background: linear-gradient(180deg, var(--metal-2), var(--metal-3)); border-radius: 2px;
+  }
+  .cpu-ihs {
+    background: linear-gradient(135deg, #b8c2cc 0%, #8a96a3 38%, #d2dae2 62%, #7c8794 100%);
+    color: #0b1117; border-radius: 6px; padding: 12px 14px;
+    border: 1.5px solid #475569; position: relative;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.7);
+  }
+  /* Gold Pin-1 Orientation Triangle */
+  .cpu-ihs::before {
+    content: ""; position: absolute; bottom: 5px; left: 5px;
+    width: 0; height: 0; border-right: 9px solid transparent; border-bottom: 9px solid #d97706;
+  }
+  .cpu-title { font-size: 11px; font-weight: 900; letter-spacing: 0.7px; display: flex; justify-content: space-between; }
+  .cpu-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .cpu-stat-box { background: rgba(11,17,23,0.88); color: var(--silk); border-radius: 5px; padding: 6px 8px; border: 1px solid #334155; }
+  .cpu-stat-box span { display: block; font-size: 8.5px; color: var(--gold); text-transform: uppercase; }
+  .cpu-stat-box b { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* ===== 3. 4 VERTICAL DIMM RAM SLOTS (TOP-RIGHT: RAM + SYSTEM) ===== */
+  .dimm-bank {
+    grid-column: 3; grid-row: 1;
+    background: rgba(0,0,0,0.22); border: 1.5px solid var(--pcb-edge); border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .dimm-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; flex: 1; min-height: 158px; }
+  .dimm-stick {
+    position: relative; background: var(--slot-plastic); border: 1.5px solid #334155; border-radius: 4px;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px 2px;
+  }
+  .dimm-stick::before, .dimm-stick::after {
+    content: ""; width: 100%; height: 6px; background: #cbd5e1; border-radius: 2px;
+  }
+  .dimm-bar {
+    width: 10px; flex: 1; margin: 5px 0; border-radius: 2px; background: #1e293b; overflow: hidden;
+    display: flex; align-items: flex-end; border: 1px solid #334155;
+  }
+  .dimm-fill { width: 100%; background: linear-gradient(180deg, var(--trace-hi), var(--gold)); transition: height 0.5s; }
+  .dimm-lbl { font-size: 8px; color: var(--silk-dim); writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.6px; }
+
+  /* ===== 4. 24-PIN ATX POWER SUPPLY BLOCK (RIGHT COLUMN: PSU + CONTROLS) ===== */
+  .psu-column {
+    grid-column: 4; grid-row: 1 / span 2;
+    background: linear-gradient(180deg, #1b2028 0%, #101318 100%);
+    border: 2px solid #3b4454; border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 8px 22px rgba(0,0,0,0.55);
+  }
+  .atx-24pin {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px;
+    background: #06080b; border: 1.5px solid #475569; border-radius: 5px; padding: 6px;
+  }
+  .pin-cell {
+    height: 10px; border-radius: 2px; background: #1e293b; border: 1px solid var(--gold-dk);
+    box-shadow: inset 0 0 3px var(--gold);
+  }
+  .psu-fan {
+    width: 78px; height: 78px; margin: 0 auto; border-radius: 50%;
+    background: radial-gradient(circle, #334155 18%, #0f172a 22%, #1e293b 65%, #090d14 100%);
+    border: 2px solid #475569; position: relative; display: grid; place-items: center;
+  }
+  .psu-fan::before {
+    content: "PSU"; font-size: 9px; font-weight: 900; color: var(--gold); letter-spacing: 1px;
+  }
+  .psu-btns { display: flex; flex-direction: column; gap: 6px; }
+  .psu-btns button { width: 100%; justify-content: center; font-size: 10.5px; padding: 6px 6px; }
+
+  /* ===== 5. PCIe EXPANSION SLOTS (CENTER-LEFT: LOCAL SERVERS) ===== */
+  .pcie-zone {
+    grid-column: 1 / span 2; grid-row: 2;
+    background: rgba(0,0,0,0.22); border: 1.5px solid var(--pcb-edge); border-radius: 10px; padding: 11px;
+  }
+  .pcie-rail-list { display: flex; flex-direction: column; gap: 7px; max-height: 310px; overflow-y: auto; padding-right: 4px; }
+  .pcie-slot {
+    position: relative;
+    display: grid; grid-template-columns: 16px 1fr auto auto; align-items: center; gap: 9px;
+    background: var(--slot-plastic); border: 1.5px solid #334155; border-radius: 6px;
+    padding: 7px 10px; cursor: pointer; transition: 0.14s;
+  }
+  /* Gold PCIe slot contacts along bottom edge */
+  .pcie-slot::after {
+    content: ""; position: absolute; left: 26px; right: 26px; bottom: -2px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 4px, transparent 4px 7px); opacity: 0.55;
+  }
+  .pcie-slot:hover { border-color: var(--gold); transform: translateX(2px); }
+  .pcie-slot.selected { border-color: var(--gold); background: #14221c; }
+  .pcie-slot.is-up { border-left: 4px solid var(--green); }
+  .pcie-slot.is-down { border-left: 4px solid #475569; opacity: 0.85; }
+  .pcie-slot.has-conflict { border-color: var(--amber); border-left: 4px solid var(--amber); }
+  .pcie-name { font-size: 11.5px; font-weight: 800; color: var(--silk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pcie-meta { font-size: 9.5px; color: var(--silk-dim); }
+  .pcie-port { font-size: 11px; font-weight: 800; color: var(--gold); background: rgba(0,0,0,0.5); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--gold-dk); }
+
+  /* ===== 6. M.2 NVMe & SATA HARD DRIVE BAYS (CENTER-RIGHT: PROJECT MAP) ===== */
+  .storage-zone {
+    grid-column: 3; grid-row: 2;
+    background: rgba(0,0,0,0.22); border: 1.5px solid var(--pcb-edge); border-radius: 10px; padding: 11px;
+    display: flex; flex-direction: column;
+  }
+  .nvme-list { display: flex; flex-direction: column; gap: 7px; max-height: 310px; overflow-y: auto; padding-right: 2px; }
+  .m2-stick {
+    position: relative; background: var(--ic-body); border: 1.5px solid var(--border-hi, #2b6b50); border-radius: 5px;
+    padding: 7px 9px 7px 14px; cursor: pointer; transition: 0.14s;
+  }
+  .m2-stick::before {
+    content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 0 2px 2px 0;
+  }
+  .m2-stick.b-REVENUE_NOW::before { background: var(--green); }
+  .m2-stick.b-ACTIVE_BUILD::before { background: var(--cyan); }
+  .m2-stick.b-STUDIO_OPS::before { background: #a78bfa; }
+  .m2-stick.b-CLIENT_AND_GIFT::before { background: var(--amber); }
+  .m2-stick.b-COLD_VAULT::before { background: #64748b; }
+  /* Brass M.2 mounting screw on right */
+  .m2-stick::after {
+    content: ""; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle, #111 30%, var(--gold) 60%);
+  }
+  .m2-stick:hover, .m2-stick.selected { border-color: var(--gold); }
+  .m2-title { font-size: 11px; font-weight: 800; padding-right: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m2-sub { font-size: 9px; color: var(--silk-dim); margin-top: 2px; }
+
+  /* ===== 7. BOTTOM ROW: CMOS BATTERY + SOUTHBRIDGE + WI-FI RF HEADER + HARD DRIVE BAY ===== */
+  .bottom-row {
+    grid-column: 1 / span 4; grid-row: 3;
+    display: grid; grid-template-columns: 140px 1fr 220px 190px; gap: 12px; align-items: stretch;
+  }
+  @media (max-width: 900px) { .bottom-row { grid-template-columns: 1fr 1fr; } }
+
+  .cmos-bay {
+    background: rgba(0,0,0,0.22); border: 1.5px solid var(--pcb-edge); border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .cmos-coin {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #f8fafc, #cbd5e1 45%, #64748b 82%, #334155);
+    border: 3px solid #1e293b; color: #0f172a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 8.5px; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+
+  .hdd-bay {
+    background: linear-gradient(135deg, #1b242c 0%, #10161c 100%);
+    border: 2px solid #475569; border-radius: 10px; padding: 10px 13px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .hdd-platter {
+    width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(from 45deg, #94a3b8, #e2e8f0, #475569, #cbd5e1, #64748b, #94a3b8);
+    border: 3px solid #1e293b; display: grid; place-items: center;
+  }
+  .hdd-platter::after {
+    content: ""; width: 16px; height: 16px; border-radius: 50%; background: #1e293b; border: 2px solid var(--gold);
+  }
+
+  .southbridge {
+    background: repeating-linear-gradient(90deg, #161d24 0 8px, #25303b 8px 11px);
+    border: 2px solid var(--gold-dk); border-radius: 10px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .sb-badge { background: rgba(0,0,0,0.75); border: 1px solid var(--gold); border-radius: 5px; padding: 5px 8px; text-align: center; }
+
+  .wifi-header {
+    background: linear-gradient(135deg, #10201a 0%, #0a1410 100%);
+    border: 1.5px solid var(--gold); border-radius: 10px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+
+  /* ==================== RIGHT PANEL: HARDWARE DIAGNOSTIC INSPECTOR ==================== */
+  .inspector {
+    background: var(--panel-bg); border: 1.5px solid var(--panel-border); border-radius: 14px;
+    padding: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+    position: sticky; top: 64px; max-height: calc(100vh - 84px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .insp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px dashed var(--panel-border); padding-bottom: 10px; }
+  .insp-title { font-size: 13.5px; font-weight: 800; color: var(--gold); margin: 0; }
+  .insp-sub { font-size: 10.5px; color: var(--silk-dim); margin-top: 2px; }
+  .insp-card { background: var(--ic-body); border: 1px solid var(--panel-border); border-radius: 9px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .insp-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; font-size: 11px; }
+  .insp-kv div { background: rgba(0,0,0,0.4); border: 1px solid var(--panel-border); border-radius: 6px; padding: 6px 8px; }
+  .insp-kv span { display: block; font-size: 9px; color: var(--silk-dim); text-transform: uppercase; }
+  .insp-kv b { font-size: 12px; color: var(--silk); }
+  .logbox { background: #030706; border: 1px solid var(--panel-border); border-radius: 7px; padding: 9px; font-size: 10.5px; color: #cbd5e1; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+
+  .nested-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; padding: 6px 8px; border-radius: 6px; background: rgba(0,0,0,0.35); border: 1px solid var(--panel-border); }
+
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--ic-body); border: 1.5px solid var(--gold); color: var(--silk); padding: 9px 14px; border-radius: 8px; font-size: 11.5px; font-weight: 700; display: none; z-index: 99; }
+</style>
+</head>
+<body>
+
+<header class="bench-bar">
+  <div class="bench-brand">
+    <h1 id="brand-title">BOXCONTROL</h1>
+    <span class="bench-pill"><span class="led on"></span><span id="brand-tagline">YOUR DESIGNATED DRIVER</span> · ATX-9999</span>
+  </div>
+  <div class="bench-actions">
+    <div class="finish-dots" title="PCB Solder-Mask Finish">
+      <span class="f-dot d-emerald" data-th="emerald" title="Classic Emerald & Gold PCB" onclick="setTheme('emerald')"></span>
+      <span class="f-dot d-stealth" data-th="stealth" title="Stealth Matte Black PCB" onclick="setTheme('stealth')"></span>
+      <span class="f-dot d-cobalt" data-th="cobalt" title="IBM Blueprint Cobalt PCB" onclick="setTheme('cobalt')"></span>
+    </div>
+    <button class="accent" onclick="window.location.href='/deck'" title="1-Click Swap to Modular Dashboard View">◫ Modular Deck</button>
+    <button onclick="openInspector('customize')">⚙ Slots</button>
+    <button onclick="probeBus()">◎ Probe</button>
+    <button class="primary" onclick="bulkStartAll()">⚡ Power All</button>
+    <button onclick="refreshAll()">↻ Sync</button>
+  </div>
+</header>
+
+<div class="workbench">
+  <!-- ================= LITERAL ATX MOTHERBOARD ================= -->
+  <section class="motherboard" id="motherboard">
+    <!-- 8 Brass Standoff Mounting Holes -->
+    <span class="standoff st-1"></span><span class="standoff st-2"></span><span class="standoff st-3"></span>
+    <span class="standoff st-4"></span><span class="standoff st-5"></span>
+    <span class="standoff st-6"></span><span class="standoff st-7"></span><span class="standoff st-8"></span>
+
+    <!-- Copper PCB Bus Traces & Solder Vias SVG -->
+    <svg class="pcb-traces-svg" viewBox="0 0 1000 760" preserveAspectRatio="none">
+      <!-- Main Power Bus from PSU (right) to CPU, DIMM, PCIe, Storage -->
+      <path class="trace-line" d="M 885 160 L 760 160 L 730 130 L 540 130" />
+      <path class="trace-bus"  d="M 885 160 L 760 160 L 730 130 L 540 130" />
+      <path class="trace-line" d="M 885 210 L 820 210 L 790 240 L 660 240 L 620 280 L 420 280" />
+      <path class="trace-bus"  d="M 885 210 L 820 210 L 790 240 L 660 240 L 620 280 L 420 280" />
+      <!-- CPU to Rear I/O -->
+      <path class="trace-line" d="M 270 115 L 200 115 L 175 95 L 135 95" />
+      <path class="trace-line" d="M 270 145 L 205 145 L 180 165 L 135 165" />
+      <path class="trace-bus"  d="M 270 115 L 200 115 L 175 95 L 135 95" />
+      <!-- CPU to PCIe Slots -->
+      <path class="trace-line" d="M 360 245 L 360 295 L 320 330 L 320 520" />
+      <path class="trace-line" d="M 380 245 L 380 305 L 340 340 L 340 520" />
+      <path class="trace-bus"  d="M 360 245 L 360 295 L 320 330 L 320 520" />
+      <!-- CPU / Southbridge to M.2 NVMe & HDD -->
+      <path class="trace-line" d="M 520 245 L 520 340 L 610 380 L 610 610" />
+      <path class="trace-bus"  d="M 520 245 L 520 340 L 610 380 L 610 610" />
+      <!-- Southbridge to CMOS & WiFi RF Header -->
+      <path class="trace-line" d="M 140 660 L 420 660 L 460 630 L 860 630" />
+      <path class="trace-bus"  d="M 140 660 L 420 660 L 460 630 L 860 630" />
+      <!-- Gold Solder Vias -->
+      <circle class="solder-via" cx="200" cy="115" r="4.5" /><circle class="solder-via" cx="205" cy="145" r="4.5" />
+      <circle class="solder-via" cx="760" cy="160" r="4.5" /><circle class="solder-via" cx="790" cy="240" r="4.5" />
+      <circle class="solder-via" cx="360" cy="295" r="4.5" /><circle class="solder-via" cx="520" cy="340" r="4.5" />
+      <circle class="solder-via" cx="610" cy="380" r="4.5" /><circle class="solder-via" cx="460" cy="630" r="4.5" />
+      <circle class="solder-pad" cx="175" cy="95" r="2.5" /><circle class="solder-pad" cx="320" cy="330" r="2.5" />
+      <circle class="solder-pad" cx="660" cy="240" r="2.5" /><circle class="solder-pad" cx="730" cy="130" r="2.5" />
+    </svg>
+
+    <div class="atx-grid">
+      <!-- 1. REAR I/O SHIELD (BEACON MONITOR :8796) -->
+      <div class="hw-part io-shield" data-mod="fleet" id="hw-fleet" onclick="openInspector('fleet')">
+        <div class="silk-tag"><span>REAR I/O</span><span class="ref">J_LAN</span></div>
+        <div class="rj45-bank" id="board-rj45">
+          <div class="rj45-port"><span>LAN 1</span><span class="led off"></span></div>
+          <div class="rj45-port"><span>LAN 2</span><span class="led off"></span></div>
+          <div class="rj45-port"><span>LAN 3</span><span class="led off"></span></div>
+        </div>
+        <div style="margin-top:8px;font-size:9px;font-weight:800;text-align:center;" id="board-fleet-mini">BEACON :8796</div>
+      </div>
+
+      <!-- 2. CPU SOCKET LGA-9999 + VRM (BOX TELEMETRY) -->
+      <div class="hw-part cpu-zone" data-mod="telemetry" id="hw-telemetry" onclick="openInspector('telemetry')">
+        <div class="vrm-row">
+          <div class="vrm-chokes">
+            <div class="choke">R47</div><div class="choke">R47</div><div class="choke">R47</div><div class="choke">R47</div><div class="choke">R47</div>
+          </div>
+          <div class="caps-row">
+            <div class="cap"></div><div class="cap"></div><div class="cap"></div><div class="cap"></div>
+          </div>
+        </div>
+        <div class="cpu-socket-frame">
+          <div class="cpu-ihs">
+            <div class="cpu-title">
+              <span>SOCKET LGA-9999 · BOX SILICON</span>
+              <span id="cpu-clk">—</span>
+            </div>
+            <div class="cpu-stats">
+              <div class="cpu-stat-box"><span>CPU LOAD</span><b id="cpu-v">—</b></div>
+              <div class="cpu-stat-box"><span>GPU / VRAM</span><b id="gpu-v">—</b></div>
+              <div class="cpu-stat-box"><span>CHIPS ON</span><b id="srv-v">0/0</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="silk-tag" style="margin:0;"><span>U1 · PROCESSOR DIE</span><span class="ref" id="gpu-name-mini">LOCAL BOX</span></div>
+      </div>
+
+      <!-- 3. 4x DIMM RAM SLOTS (SYSTEM MEMORY) -->
+      <div class="hw-part dimm-bank" data-mod="telemetry" onclick="openInspector('telemetry')">
+        <div class="silk-tag"><span>DIMM A1-B2</span><span class="ref" id="ram-pct-mini">—%</span></div>
+        <div class="dimm-slots">
+          <div class="dimm-stick"><div class="dimm-bar"><div class="dimm-fill" id="dimm-f1" style="height:40%"></div></div><span class="dimm-lbl">A1</span></div>
+          <div class="dimm-stick"><div class="dimm-bar"><div class="dimm-fill" id="dimm-f2" style="height:40%"></div></div><span class="dimm-lbl">A2</span></div>
+          <div class="dimm-stick"><div class="dimm-bar"><div class="dimm-fill" id="dimm-f3" style="height:40%"></div></div><span class="dimm-lbl">B1</span></div>
+          <div class="dimm-stick"><div class="dimm-bar"><div class="dimm-fill" id="dimm-f4" style="height:40%"></div></div><span class="dimm-lbl">B2</span></div>
+        </div>
+        <div style="font-size:9.5px;color:var(--gold);text-align:center;margin-top:6px;font-weight:800;" id="ram-gb-mini">— / — GB</div>
+      </div>
+
+      <!-- 4. ATX POWER SUPPLY UNIT (PSU + 24-PIN CONNECTOR) -->
+      <div class="hw-part psu-column" id="hw-psu" onclick="openInspector('psu')">
+        <div>
+          <div class="silk-tag"><span>ATX_24P</span><span class="ref">PSU</span></div>
+          <div class="atx-24pin">
+            <div class="pin-cell"></div><div class="pin-cell"></div>
+            <div class="pin-cell"></div><div class="pin-cell"></div>
+            <div class="pin-cell"></div><div class="pin-cell"></div>
+            <div class="pin-cell"></div><div class="pin-cell"></div>
+            <div class="pin-cell"></div><div class="pin-cell"></div>
+            <div class="pin-cell"></div><div class="pin-cell"></div>
+          </div>
+        </div>
+        <div class="psu-fan"></div>
+        <div class="psu-btns" onclick="event.stopPropagation()">
+          <button class="primary" onclick="bulkStartAll()">⚡ PWR ALL</button>
+          <button onclick="probeBus()">◎ PROBE</button>
+          <button class="accent" onclick="openInspector('add_server')">+ SOCKET</button>
+          <button onclick="openInspector('customize')">⚙ SLOTS</button>
+        </div>
+      </div>
+
+      <!-- 5. PCIe EXPANSION SLOTS (LOCAL SERVERS & PORTS) -->
+      <div class="hw-part pcie-zone" data-mod="servers" id="hw-servers">
+        <div class="silk-tag">
+          <span>PCIe x16 EXPANSION SLOTS · LOCAL SERVERS</span>
+          <span class="ref" id="pcie-count">0/0 ON</span>
+        </div>
+        <div class="pcie-rail-list" id="pcie-list"></div>
+      </div>
+
+      <!-- 6. M.2 NVMe STORAGE BAYS (6 SOVEREIGN PILLARS / PROJECTS) -->
+      <div class="hw-part storage-zone" data-mod="projects" id="hw-projects">
+        <div class="silk-tag">
+          <span>M.2 NVMe BAYS</span>
+          <span class="ref" id="m2-count">0 DRIVES</span>
+        </div>
+        <div class="nvme-list" id="m2-list"></div>
+        <button class="sm primary" style="margin-top:8px;justify-content:center;" onclick="event.stopPropagation();openInspector('add_project')">+ Mount Drive</button>
+      </div>
+
+      <!-- 7. BOTTOM HARDWARE ROW: CMOS + HARD DRIVE + SOUTHBRIDGE + WI-FI RF HEADER -->
+      <div class="bottom-row">
+        <!-- CMOS BATTERY -->
+        <div class="hw-part cmos-bay" onclick="openInspector('customize')" title="Click to Customize Board & Reset Layout">
+          <div class="cmos-coin"><span>CR2032</span><span style="font-size:7px;">3V CMOS</span></div>
+          <div style="font-size:9px;color:var(--gold);font-weight:800;">BIOS / SLOTS</div>
+        </div>
+
+        <!-- SATA HARD DRIVE BAY (C: DRIVE FREE + DISK HEADROOM) -->
+        <div class="hw-part hdd-bay" onclick="openInspector('telemetry')">
+          <div class="hdd-platter"></div>
+          <div style="min-width:0;">
+            <div class="silk-tag" style="margin-bottom:3px;"><span>SATA_0 · HARD DRIVE</span><span class="ref">C:\</span></div>
+            <div style="font-size:17px;font-weight:900;color:var(--silk);" id="hdd-free-v">— GB FREE</div>
+            <div style="font-size:10px;color:var(--silk-dim);margin-top:2px;">Local Silicon Storage Bay · Click for Host Telemetry</div>
+          </div>
+        </div>
+
+        <!-- SOUTHBRIDGE CHIPSET HEATSINK (PORT CONFLICT RADAR) -->
+        <div class="hw-part southbridge" onclick="probeBus()">
+          <div class="silk-tag"><span>PCH · CHIPSET</span><span class="ref">BUS</span></div>
+          <div class="sb-badge">
+            <div style="font-size:10px;color:var(--gold);font-weight:800;" id="sb-conflict-txt">0 PORT SHORTS</div>
+            <div style="font-size:9px;color:var(--silk-dim);margin-top:2px;">Click to Probe Open Ports</div>
+          </div>
+        </div>
+
+        <!-- M.2 KEY-E WI-FI / RF HEADER (BOXLINK MOBILE BRIDGE) -->
+        <div class="hw-part wifi-header" data-mod="boxlink" id="hw-boxlink" onclick="openInspector('boxlink')">
+          <div class="silk-tag" style="margin:0;"><span>M.2 KEY-E RF</span><span class="ref">ANT</span></div>
+          <div style="font-size:11px;font-weight:800;color:var(--silk);">BoxLink Wireless</div>
+          <div style="font-size:9px;color:var(--silk-dim);">Drive this board from your phone ↗</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RIGHT HARDWARE DIAGNOSTIC INSPECTOR ================= -->
+  <aside class="inspector" id="inspector">
+    <div class="insp-head">
+      <div>
+        <h2 class="insp-title" id="insp-title">HARDWARE INSPECTOR</h2>
+        <div class="insp-sub" id="insp-sub">Click any slot, chip, drive, or port on the motherboard</div>
+      </div>
+      <span class="led on" id="insp-led"></span>
+    </div>
+    <div id="insp-body"></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_LAYOUT = {
+  view: 'deck',
+  theme: 'emerald',
+  title: 'BOXCONTROL',
+  tagline: 'YOUR DESIGNATED DRIVER',
+  modules: [
+    { id: 'telemetry', title: 'SOCKET LGA-9999 · CPU & RAM', enabled: true, span: 'full' },
+    { id: 'servers', title: 'PCIe SLOTS · Local Servers', enabled: true, span: 'full' },
+    { id: 'projects', title: 'M.2 NVMe BAYS · Project Map', enabled: true, span: 'full' },
+    { id: 'fleet', title: 'REAR I/O SHIELD · Beacon Fleet', enabled: true, span: 'half' },
+    { id: 'boxlink', title: 'M.2 KEY-E · BoxLink RF Header', enabled: true, span: 'half' },
+  ],
+};
+
+let layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+let latestStatus = null;
+let latestProjects = null;
+let latestFleet = null;
+let latestScan = null;
+let inspMode = 'welcome';
+let inspId = null;
+
+function esc(v) {
+  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtUptime(s) {
+  if (!s || s <= 0) return '—';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.style.display = 'none', 3000);
+}
+
+/* ---------- LAYOUT & FINISH ---------- */
+async function loadLayout() {
+  try {
+    const r = await fetch('/api/layout', { cache: 'no-store' });
+    const d = await r.json();
+    if (d.ok && d.layout && Array.isArray(d.layout.modules)) {
+      layout = d.layout;
+      if (!['emerald', 'stealth', 'cobalt'].includes(layout.theme)) layout.theme = 'emerald';
+    }
+  } catch (_) {}
+  applyLayout();
+}
+
+async function saveLayout() {
+  try {
+    await fetch('/api/layout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(layout),
+    });
+  } catch (_) {}
+}
+
+function applyLayout() {
+  const th = ['emerald', 'stealth', 'cobalt'].includes(layout.theme) ? layout.theme : 'emerald';
+  document.documentElement.setAttribute('data-theme', th);
+  document.getElementById('brand-title').textContent = (layout.title || 'BOXCONTROL').toUpperCase();
+  document.getElementById('brand-tagline').textContent = (layout.tagline || 'YOUR DESIGNATED DRIVER').toUpperCase();
+  document.querySelectorAll('.f-dot').forEach(d => d.classList.toggle('active', d.dataset.th === th));
+
+  for (const m of layout.modules) {
+    document.querySelectorAll(`[data-mod="${m.id}"]`).forEach(el => {
+      el.classList.toggle('unpopulated', !m.enabled);
+    });
+  }
+}
+
+function setTheme(th) {
+  layout.theme = th;
+  applyLayout();
+  saveLayout();
+  if (inspMode === 'customize') renderInspector();
+  showToast(`PCB solder mask: ${th.toUpperCase()}`);
+}
+
+function toggleMod(id) {
+  const m = layout.modules.find(x => x.id === id);
+  if (!m) return;
+  m.enabled = !m.enabled;
+  applyLayout();
+  saveLayout();
+  renderInspector();
+}
+
+function resetBoard() {
+  layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+  applyLayout();
+  saveLayout();
+  renderInspector();
+  showToast('CMOS cleared — board restored to factory defaults.');
+}
+
+/* ---------- RENDER MOTHERBOARD COMPONENTS ---------- */
+function renderBoardStatus() {
+  if (!latestStatus) return;
+  const h = latestStatus.host;
+  document.getElementById('cpu-clk').textContent = h.timestamp || '—';
+  document.getElementById('cpu-v').textContent = h.cpu_pct !== null ? h.cpu_pct + '%' : '—';
+  document.getElementById('gpu-v').textContent = h.vram_used_mb !== null ? `${(h.vram_used_mb/1024).toFixed(1)}/${(h.vram_total_mb/1024).toFixed(0)}G` : '—';
+  document.getElementById('srv-v').textContent = `${latestStatus.summary.up}/${latestStatus.summary.total}`;
+  document.getElementById('gpu-name-mini').textContent = h.gpu_name ? h.gpu_name.replace('NVIDIA GeForce ', '') : 'LOCAL BOX';
+
+  const ramPct = h.ram_pct ?? 0;
+  document.getElementById('ram-pct-mini').textContent = h.ram_pct !== null ? `${h.ram_pct}%` : '—';
+  document.getElementById('ram-gb-mini').textContent = h.ram_used_gb !== null ? `${h.ram_used_gb} / ${h.ram_total_gb} GB` : '—';
+  [1, 2, 3, 4].forEach((n, i) => {
+    const bar = document.getElementById('dimm-f' + n);
+    if (bar) bar.style.height = Math.max(12, Math.min(100, ramPct + (i % 2 === 0 ? 4 : -4))) + '%';
+  });
+
+  document.getElementById('hdd-free-v').textContent = h.disk_free_gb !== null ? `${h.disk_free_gb} GB FREE` : '— GB FREE';
+  document.getElementById('pcie-count').textContent = `${latestStatus.summary.up}/${latestStatus.summary.total} ON`;
+  const cCount = (latestStatus.conflicts || []).length;
+  const sbTxt = document.getElementById('sb-conflict-txt');
+  sbTxt.textContent = cCount ? `${cCount} PORT SHORT(S)!` : '0 PORT SHORTS';
+  sbTxt.style.color = cCount ? 'var(--amber)' : 'var(--green)';
+
+  // Render PCIe Expansion Slots
+  const list = document.getElementById('pcie-list');
+  list.innerHTML = latestStatus.servers.map((s, idx) => `
+    <div class="pcie-slot ${s.up ? 'is-up' : 'is-down'} ${s.port_conflict ? 'has-conflict' : ''} ${inspMode === 'server' && inspId === s.id ? 'selected' : ''}"
+         onclick="openInspector('server', '${esc(s.id)}')">
+      <span class="led ${s.port_conflict ? 'warn' : (s.up ? 'on' : 'off')}"></span>
+      <div style="min-width:0;">
+        <div class="pcie-name">PCIe_${idx + 1} · ${esc(s.name)}</div>
+        <div class="pcie-meta">${esc(s.group)} · ${s.up ? `PID ${s.pids.join(',')} · ${s.ram_mb} MB` : 'UNPOWERED SLOT'}</div>
+      </div>
+      <span class="pcie-port">:${s.port}</span>
+      <button class="sm ${s.up ? 'danger' : 'primary'}" onclick="event.stopPropagation();serverAction('${esc(s.id)}','${s.up ? 'stop' : 'start'}')">${s.up ? '■' : '⚡'}</button>
+    </div>
+  `).join('');
+}
+
+function renderBoardProjects() {
+  if (!latestProjects) return;
+  document.getElementById('m2-count').textContent = `${latestProjects.total} DRIVES`;
+  const list = document.getElementById('m2-list');
+  list.innerHTML = latestProjects.projects.map((p, idx) => {
+    const mods = Array.isArray(p.modules) ? p.modules.length : 0;
+    return `
+      <div class="m2-stick b-${esc(p.bucket)} ${inspMode === 'project' && inspId === p.id ? 'selected' : ''}"
+           onclick="openInspector('project', '${esc(p.id)}')">
+        <div class="m2-title">M2_${idx + 1} · ${esc(p.name)}</div>
+        <div class="m2-sub">${esc(p.bucket)}${mods ? ` · ${mods} sub-mods` : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderBoardFleet() {
+  const bank = document.getElementById('board-rj45');
+  const mini = document.getElementById('board-fleet-mini');
+  if (!latestFleet || !Array.isArray(latestFleet.targets) || !latestFleet.targets.length) {
+    bank.innerHTML = `
+      <div class="rj45-port"><span>ETH0 · :8796</span><span class="led err"></span></div>
+      <div class="rj45-port"><span>BEACON OFF</span><span class="led off"></span></div>
+    `;
+    mini.textContent = 'BEACON OFFLINE';
+    return;
+  }
+  const s = latestFleet.summary || {};
+  mini.textContent = `${s.green ?? 0}/${s.total ?? latestFleet.targets.length} LINKS UP`;
+  // Group root domains for compact RJ-45 jacks
+  const roots = new Map();
+  for (const t of latestFleet.targets) {
+    let h = String(t.url || t.name).replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase();
+    const parts = h.split('.').filter(Boolean);
+    const r = parts.length >= 2 ? parts.slice(-2).join('.') : h;
+    if (!roots.has(r)) roots.set(r, { ok: 0, total: 0 });
+    const g = roots.get(r);
+    g.total++;
+    if (t.last_ok === 1) g.ok++;
+  }
+  bank.innerHTML = Array.from(roots.entries()).slice(0, 5).map(([dom, st]) => `
+    <div class="rj45-port">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:95px;">${esc(dom)}</span>
+      <span class="rj45-jacks">
+        <span style="font-size:9px;color:${st.ok === st.total ? '#4ade80' : '#f87171'};">${st.ok}/${st.total}</span>
+        <span class="led ${st.ok === st.total ? 'on' : 'err'}"></span>
+      </span>
+    </div>
+  `).join('');
+}
+
+/* ---------- RIGHT HARDWARE DIAGNOSTIC INSPECTOR ---------- */
+function openInspector(mode, id = null) {
+  inspMode = mode;
+  inspId = id;
+  renderBoardStatus();
+  renderBoardProjects();
+  renderInspector();
+}
+
+function renderInspector() {
+  const title = document.getElementById('insp-title');
+  const sub = document.getElementById('insp-sub');
+  const led = document.getElementById('insp-led');
+  const body = document.getElementById('insp-body');
+
+  if (inspMode === 'welcome') {
+    const up = latestStatus ? `${latestStatus.summary.up}/${latestStatus.summary.total}` : '—';
+    const projs = latestProjects ? latestProjects.total : '—';
+    title.textContent = 'MOTHERBOARD READY';
+    sub.textContent = 'BOXCONTROL-ATX · REV 2.0 · CLICK ANY HARDWARE COMPONENT';
+    led.className = 'led on';
+    body.innerHTML = `
+      <div class="insp-card">
+        <div style="font-size:11.5px;line-height:1.55;color:var(--silk-dim);">
+          Every piece on this motherboard is live and wired to your local box:
+        </div>
+        <div class="insp-kv">
+          <div><span>PCIe SLOTS</span><b>${up} Servers</b></div>
+          <div><span>M.2 NVMe BAYS</span><b>${projs} Pillars</b></div>
+          <div><span>REAR I/O LAN</span><b>Beacon :8796</b></div>
+          <div><span>CMOS BATTERY</span><b>Customize Board</b></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <button class="primary" onclick="bulkStartAll()">⚡ Power All Down</button>
+          <button onclick="probeBus()">◎ Probe Open Ports</button>
+          <button class="accent" onclick="openInspector('customize')">⚙ Customize Slots</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'server' && latestStatus) {
+    const s = latestStatus.servers.find(x => x.id === inspId);
+    if (!s) return;
+    title.textContent = s.name.toUpperCase();
+    sub.textContent = `PCIe SLOT · PORT :${s.port} · ${s.group}`;
+    led.className = 'led ' + (s.port_conflict ? 'warn' : (s.up ? 'on' : 'off'));
+    body.innerHTML = `
+      <div class="insp-card">
+        <div style="font-size:11px;color:var(--silk-dim);">${esc(s.subtitle)}</div>
+        <div class="insp-kv">
+          <div><span>STATUS</span><b style="color:${s.up ? 'var(--green)' : 'var(--red)'};">${s.up ? 'POWERED ON' : 'OFFLINE'}</b></div>
+          <div><span>PORT</span><b>:${s.port}</b></div>
+          <div><span>PID</span><b>${s.pids.length ? s.pids.join(', ') : '—'}</b></div>
+          <div><span>RAM / UP</span><b>${s.ram_mb} MB · ${fmtUptime(s.uptime_s)}</b></div>
+        </div>
+        <div style="font-size:10px;color:var(--silk-dim);word-break:break-all;">CWD: ${esc(s.cwd)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${s.up
+            ? `<button class="warn" onclick="serverAction('${esc(s.id)}','restart')">↻ Reboot</button>
+               <button class="danger" onclick="serverAction('${esc(s.id)}','stop')">■ Kill</button>`
+            : `<button class="primary" onclick="serverAction('${esc(s.id)}','start')">⚡ Power On</button>`}
+          <a href="${esc(s.url)}" target="_blank" style="text-decoration:none;"><button class="accent">Open :${s.port} ↗</button></a>
+          <button onclick="loadServerLog('${esc(s.id)}')">↻ Tail Log</button>
+        </div>
+      </div>
+      <div class="logbox" id="insp-log">Loading serial log...</div>
+    `;
+    loadServerLog(s.id);
+    return;
+  }
+
+  if (inspMode === 'project' && latestProjects) {
+    const p = latestProjects.projects.find(x => x.id === inspId);
+    if (!p) return;
+    const srv = (latestStatus && p.server_id) ? latestStatus.servers.find(x => x.id === p.server_id) : null;
+    const mods = Array.isArray(p.modules) ? p.modules : [];
+    title.textContent = p.name.toUpperCase();
+    sub.textContent = `M.2 NVMe BAY · ${p.bucket}`;
+    led.className = 'led on';
+    body.innerHTML = `
+      <div class="insp-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:10.5px;color:var(--gold);">BAY BUCKET</span>
+          <select onchange="moveProject('${esc(p.id)}', this.value)">
+            ${(latestProjects.buckets || []).map(b => `<option value="${b}" ${b === p.bucket ? 'selected' : ''}>${b}</option>`).join('')}
+          </select>
+        </div>
+        ${p.live_url ? `<a href="${esc(p.live_url)}" target="_blank" style="color:var(--cyan);font-size:11px;word-break:break-all;">${esc(p.live_url)} ↗</a>` : ''}
+        ${p.local_path ? `
+          <div style="font-size:10px;color:var(--silk-dim);word-break:break-all;">${esc(p.local_path)}</div>
+          <button class="sm" onclick='openFolder(${JSON.stringify(p.local_path)})'>⏏ Open Local Folder</button>` : ''}
+        ${srv ? `
+          <div class="nested-item">
+            <span><span class="led ${srv.up ? 'on' : 'off'}" style="margin-right:6px;"></span><b>${esc(srv.name)}</b> :${srv.port}</span>
+            <button class="sm ${srv.up ? 'accent' : 'primary'}" onclick="openInspector('server','${esc(srv.id)}')">Inspect</button>
+          </div>` : ''}
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <input id="insp-na" style="flex:1;" value="${esc(p.next_action)}" placeholder="Next action...">
+          <button class="sm primary" onclick="saveNextAction('${esc(p.id)}')">Save</button>
+        </div>
+      </div>
+      ${mods.length ? `
+        <div class="insp-card">
+          <div style="font-size:10.5px;color:var(--gold);font-weight:800;">DAUGHTERBOARD MODULES (${mods.length})</div>
+          ${mods.map(m => `
+            <div class="nested-item">
+              <div style="min-width:0;">
+                <div style="font-weight:800;">${esc(m.name)}</div>
+                ${m.path ? `<div style="font-size:9.5px;color:var(--silk-dim);word-break:break-all;">${esc(m.path)}</div>` : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                <span style="font-size:9.5px;color:var(--gold);">${esc(m.status || 'MOD')}</span>
+                ${m.url ? `<a href="${esc(m.url)}" target="_blank" style="color:var(--cyan);text-decoration:none;">↗</a>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>` : ''}
+      <button class="danger sm" onclick='deleteProject(${JSON.stringify(p.id)}, ${JSON.stringify(p.name)})'>Unmount Project</button>
+    `;
+    return;
+  }
+
+  if (inspMode === 'telemetry' && latestStatus) {
+    const h = latestStatus.host;
+    title.textContent = 'SOCKET LGA-9999 TELEMETRY';
+    sub.textContent = `HOST SILICON · WATCHDOG UP ${fmtUptime(h.watchdog_uptime_s)}`;
+    led.className = 'led on';
+    body.innerHTML = `
+      <div class="insp-card">
+        <div class="insp-kv">
+          <div><span>CPU LOAD</span><b>${h.cpu_pct ?? '—'}%</b></div>
+          <div><span>DIMM RAM</span><b>${h.ram_used_gb ?? '—'} / ${h.ram_total_gb ?? '—'} GB</b></div>
+          <div><span>GPU UTIL</span><b>${h.gpu_util_pct ?? '—'}%</b></div>
+          <div><span>VRAM</span><b>${h.vram_used_mb ? Math.round(h.vram_used_mb/102.4)/10 + ' / ' + Math.round(h.vram_total_mb/102.4)/10 + ' GB' : '—'}</b></div>
+          <div><span>HARD DRIVE C:</span><b>${h.disk_free_gb ?? '—'} GB Free</b></div>
+          <div><span>SERVERS ON</span><b>${latestStatus.summary.up} / ${latestStatus.summary.total}</b></div>
+        </div>
+        <div style="font-size:10.5px;color:var(--silk-dim);">GPU DIE: ${esc(h.gpu_name || 'No NVIDIA GPU detected')}</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'fleet') {
+    title.textContent = 'REAR I/O · BEACON MONITOR';
+    sub.textContent = 'EXTERNAL DOMAIN & SUBDOMAIN RJ-45 LINKS (:8796)';
+    const targets = (latestFleet && Array.isArray(latestFleet.targets)) ? latestFleet.targets : [];
+    led.className = 'led ' + (targets.length ? 'on' : 'err');
+    body.innerHTML = `
+      <div class="insp-card">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${!targets.length ? `<button class="primary" onclick="serverAction('beacon_monitor','start')">⚡ Power Beacon :8796</button>` : ''}
+          <button onclick="loadFleet().then(renderInspector)">↻ Ping Fleet</button>
+          <a href="http://127.0.0.1:8796/" target="_blank" style="text-decoration:none;"><button class="accent">Open :8796 ↗</button></a>
+        </div>
+        ${targets.map(t => `
+          <div class="nested-item">
+            <div style="min-width:0;">
+              <div style="font-weight:800;"><span class="led ${t.last_ok === 1 ? 'on' : 'err'}" style="margin-right:6px;"></span>${esc(t.name)}</div>
+              <div style="font-size:9.5px;color:var(--silk-dim);overflow:hidden;text-overflow:ellipsis;">${esc(t.url)}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;font-size:10px;color:${t.last_ok === 1 ? 'var(--green)' : 'var(--red)'};">
+              <b>${esc(t.last_status || 'ERR')}</b><br>${t.last_latency_ms ?? 0}ms
+            </div>
+          </div>
+        `).join('') || '<div style="font-size:11px;color:var(--silk-dim);">BeaconMonitor (:8796) is offline.</div>'}
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'scan') {
+    title.textContent = 'BUS PROBE · UNREGISTERED PORTS';
+    sub.textContent = 'ACTIVE LISTENING TCP SOCKETS NOT YET IN BOXCONTROL';
+    led.className = 'led warn';
+    const ports = (latestScan && latestScan.ports) ? latestScan.ports : [];
+    body.innerHTML = `
+      <div class="insp-card">
+        ${ports.length ? ports.map(p => `
+          <div class="nested-item">
+            <span><span class="led on" style="margin-right:6px;"></span><b>:${p.port}</b> (${esc(p.proc_name)}, PID ${p.pids.join(',')})</span>
+            <button class="sm accent" onclick="openAddServerWithPort(${p.port}, '${esc(p.proc_name)}')">+ Socket</button>
+          </div>
+        `).join('') : '<div style="font-size:11px;color:var(--green);">All active dev ports are already socketed on this motherboard!</div>'}
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'boxlink') {
+    title.textContent = 'M.2 KEY-E · BOXLINK RF BRIDGE';
+    sub.textContent = 'OPTIONAL WIRELESS DAUGHTERBOARD';
+    led.className = 'led on';
+    body.innerHTML = `
+      <div class="insp-card">
+        <div style="font-size:12px;font-weight:800;">Drive this motherboard from your phone.</div>
+        <div style="font-size:11px;color:var(--silk-dim);line-height:1.55;">
+          BoxControl is free &amp; open-source on your local box. Snap in <b>BoxLink</b> for two-way mobile voice/text control, real-math context odometer, and autonomous IDE wakeups from anywhere.
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <a href="https://boxlink.developumaiengine.com" target="_blank" style="text-decoration:none;"><button class="accent">Explore BoxLink ↗</button></a>
+          <button onclick="toggleMod('boxlink')">Unmount RF Header</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'customize') {
+    title.textContent = 'BIOS / MOTHERBOARD CONFIG';
+    sub.textContent = 'POPULATE OR UNPOPULATE SLOTS & SWAP SOLDER MASK';
+    led.className = 'led on';
+    body.innerHTML = `
+      <div class="insp-card">
+        <div style="font-size:10px;color:var(--gold);font-weight:800;">SOLDER-MASK FINISH</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="${layout.theme==='emerald'?'primary':''}" onclick="setTheme('emerald')">Emerald &amp; Gold</button>
+          <button class="${layout.theme==='stealth'?'primary':''}" onclick="setTheme('stealth')">Stealth Black</button>
+          <button class="${layout.theme==='cobalt'?'primary':''}" onclick="setTheme('cobalt')">IBM Cobalt</button>
+        </div>
+        <div style="font-size:10px;color:var(--gold);font-weight:800;margin-top:6px;">BOARD HARDWARE SLOTS</div>
+        ${layout.modules.map(m => `
+          <div class="nested-item">
+            <span>${esc(m.title)}</span>
+            <button class="sm ${m.enabled ? 'primary' : ''}" onclick="toggleMod('${esc(m.id)}')">${m.enabled ? 'INSTALLED' : 'EMPTY'}</button>
+          </div>
+        `).join('')}
+        <button class="sm warn" style="margin-top:6px;" onclick="resetBoard()">Reset CMOS Defaults</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'add_server') {
+    title.textContent = '+ SOCKET NEW SERVER';
+    sub.textContent = 'REGISTER A LOCAL SERVICE INTO PCIe SLOTS';
+    led.className = 'led on';
+    body.innerHTML = `
+      <div class="insp-card">
+        <input id="sa-name" placeholder="Server Name *">
+        <input id="sa-port" type="number" placeholder="Port * (e.g. 8123)">
+        <select id="sa-group"><option>CORE</option><option>STUDIO</option><option>GAMES</option><option selected>TOOLS</option></select>
+        <input id="sa-cwd" placeholder="Working Directory (cwd) *">
+        <input id="sa-cmd" placeholder="Start Command * (e.g. python -u server.py)">
+        <input id="sa-url" placeholder="Open URL (optional)">
+        <input id="sa-sub" placeholder="Subtitle (optional)">
+        <button class="primary" onclick="submitNewServer()">⚡ Solder Server to Board</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (inspMode === 'add_project') {
+    title.textContent = '+ MOUNT M.2 PROJECT DRIVE';
+    sub.textContent = 'ADD A PROJECT PILLAR TO NVMe BAYS';
+    led.className = 'led on';
+    const srvOpts = (latestStatus ? latestStatus.servers : []).map(s => `<option value="${esc(s.id)}">${esc(s.name)} (:${s.port})</option>`).join('');
+    body.innerHTML = `
+      <div class="insp-card">
+        <input id="pa-name" placeholder="Project Name *">
+        <select id="pa-bucket"><option>REVENUE_NOW</option><option selected>ACTIVE_BUILD</option><option>STUDIO_OPS</option><option>CLIENT_AND_GIFT</option><option>COLD_VAULT</option></select>
+        <input id="pa-path" placeholder="Local Folder Path">
+        <input id="pa-url" placeholder="Live URL">
+        <select id="pa-srv"><option value="">(Linked Server: None)</option>${srvOpts}</select>
+        <input id="pa-next" placeholder="Next action...">
+        <button class="primary" onclick="submitNewProject()">Mount Drive</button>
+      </div>
+    `;
+    return;
+  }
+}
+
+function openAddServerWithPort(port, procName) {
+  openInspector('add_server');
+  setTimeout(() => {
+    document.getElementById('sa-port').value = port;
+    document.getElementById('sa-name').value = `${procName} (:${port})`;
+    document.getElementById('sa-url').value = `http://127.0.0.1:${port}/`;
+  }, 20);
+}
+
+/* ---------- API ACTIONS ---------- */
+async function probeBus() {
+  showToast('Probing active TCP bus...');
+  try {
+    const r = await fetch('/api/scan', { cache: 'no-store' });
+    latestScan = await r.json();
+    openInspector('scan');
+  } catch (e) { showToast('Probe error: ' + e); }
+}
+
+async function serverAction(id, action) {
+  showToast(`${action.toUpperCase()} ${id}...`);
+  try {
+    const r = await fetch(`/api/server/${id}/${action}`, { method: 'POST' });
+    const d = await r.json();
+    showToast(`${id}: ${d.up ? 'POWERED ON' : 'HALTED'}`);
+  } catch (e) { showToast('Error: ' + e); }
+  await refreshStatus();
+  if (inspMode === 'server' && inspId === id) renderInspector();
+}
+
+async function bulkStartAll() {
+  showToast('Powering up all offline PCIe slots...');
+  await fetch('/api/bulk/start_all', { method: 'POST' });
+  await refreshStatus();
+  showToast('All offline slots powered on.');
+}
+
+async function loadServerLog(id) {
+  const el = document.getElementById('insp-log');
+  if (!el) return;
+  try {
+    const r = await fetch(`/api/server/${id}/logs`);
+    const d = await r.json();
+    el.textContent = `[${d.mtime || 'no timestamp'} · ${d.size_kb} KB]\n${d.tail}`;
+    el.scrollTop = el.scrollHeight;
+  } catch (e) { el.textContent = 'Log error: ' + e; }
+}
+
+async function submitNewServer() {
+  const payload = {
+    name: document.getElementById('sa-name').value.trim(),
+    port: Number(document.getElementById('sa-port').value),
+    group: document.getElementById('sa-group').value,
+    cwd: document.getElementById('sa-cwd').value.trim(),
+    cmd: document.getElementById('sa-cmd').value.trim(),
+    url: document.getElementById('sa-url').value.trim(),
+    subtitle: document.getElementById('sa-sub').value.trim(),
+  };
+  const r = await fetch('/api/servers/upsert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const d = await r.json();
+  if (!d.ok) { showToast('Error: ' + d.error); return; }
+  showToast(`Socketed ${d.server.name}`);
+  await refreshStatus();
+  openInspector('server', d.server.id);
+}
+
+async function submitNewProject() {
+  const payload = {
+    name: document.getElementById('pa-name').value.trim(),
+    bucket: document.getElementById('pa-bucket').value,
+    local_path: document.getElementById('pa-path').value.trim(),
+    live_url: document.getElementById('pa-url').value.trim(),
+    server_id: document.getElementById('pa-srv').value,
+    next_action: document.getElementById('pa-next').value.trim(),
+  };
+  const r = await fetch('/api/projects/upsert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const d = await r.json();
+  if (!d.ok) { showToast('Error: ' + d.error); return; }
+  showToast(`Mounted ${d.project.name}`);
+  await loadProjects();
+  openInspector('project', d.project.id);
+}
+
+async function moveProject(id, bucket) {
+  await fetch('/api/projects/move', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, bucket }) });
+  await loadProjects();
+  renderInspector();
+  showToast(`Moved to ${bucket}`);
+}
+
+async function saveNextAction(id) {
+  const inp = document.getElementById('insp-na');
+  if (!inp) return;
+  await fetch('/api/projects/upsert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, next_action: inp.value }) });
+  await loadProjects();
+  showToast('Saved next action.');
+}
+
+async function deleteProject(id, name) {
+  if (!confirm(`Unmount "${name}"?`)) return;
+  await fetch('/api/projects/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  await loadProjects();
+  openInspector('welcome');
+  showToast(`Unmounted ${name}`);
+}
+
+async function openFolder(path) {
+  const r = await fetch('/api/projects/open_folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+  const d = await r.json();
+  showToast(d.ok ? 'Opened: ' + d.opened : 'Error: ' + d.error);
+}
+
+async function refreshStatus() {
+  try {
+    const r = await fetch('/api/status', { cache: 'no-store' });
+    latestStatus = await r.json();
+    renderBoardStatus();
+    if (inspMode === 'welcome' || inspMode === 'telemetry') renderInspector();
+  } catch (e) { console.error(e); }
+}
+
+async function loadProjects() {
+  try {
+    const r = await fetch('/api/projects', { cache: 'no-store' });
+    latestProjects = await r.json();
+    renderBoardProjects();
+  } catch (e) { console.error(e); }
+}
+
+async function loadFleet() {
+  try {
+    const r = await fetch('/api/fleet', { cache: 'no-store' });
+    latestFleet = await r.json();
+    renderBoardFleet();
+  } catch (e) { console.error(e); }
+}
+
+async function refreshAll() {
+  await Promise.all([refreshStatus(), loadProjects(), loadFleet()]);
+  renderInspector();
+}
+
+loadLayout().then(refreshAll);
+setInterval(() => { refreshStatus(); loadFleet(); }, 4000);
+</script>
+</body>
+</html>

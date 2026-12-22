@@ -1,0 +1,12 @@
+[
+  {
+    "id": "my_first_vibe_app",
+    "name": "My First 3AM Build",
+    "bucket": "ACTIVE_BUILD",
+    "live_url": "http://127.0.0.1:3000/",
+    "local_path": ".",
+    "server_id": "example_web_app",
+    "next_action": "Replace with your own project folder via + Mount Drive",
+    "updated_at": "2026-12-22T12:00:00"
+  }
+]

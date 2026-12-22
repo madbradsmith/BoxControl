@@ -1,0 +1,18 @@
+[
+  {
+    "id": "example_web_app",
+    "name": "Example Local App",
+    "subtitle": "Sample slot \u2014 click Probe Live Ports to auto-discover running local servers",
+    "group": "CORE",
+    "port": 3000,
+    "url": "http://127.0.0.1:3000/",
+    "cwd": ".",
+    "cmd": [
+      "python",
+      "-m",
+      "http.server",
+      "3000"
+    ],
+    "log_file": "example_web_app.log"
+  }
+]
